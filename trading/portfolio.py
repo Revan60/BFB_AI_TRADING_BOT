@@ -17,3 +17,19 @@ def create_position(symbol, quantity, price):
     conn.close()
 
     print(f"{symbol} portfelə əlavə edildi.")
+
+def show_portfolio():
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT symbol, quantity, average_price
+    FROM portfolio
+    """)
+
+    positions = cursor.fetchall()
+
+    conn.close()
+
+    return positions
