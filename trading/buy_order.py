@@ -6,10 +6,32 @@ from database.account import (
 from trading.portfolio import create_position
 from database.db import get_connection
 
+from risk.risk_manager import (
+    calculate_drawdown_limit,
+    check_risk_lock
+)
+
 
 def buy_stock(symbol, quantity, price):
 
     balance, mode = get_account_info()
+
+    limit = calculate_drawdown_limit(
+        balance
+    )
+
+    risk_lock = check_risk_lock(
+        balance - 200,
+        limit
+    )
+
+    if risk_lock:
+
+        print(
+            "Risk Kilidi Aktivdir. Alış qadağandır."
+        )
+
+        return
 
     total_cost = quantity * price
 
