@@ -19,3 +19,16 @@ def get_account_info():
         return (1000.0, "DEMO")
 
     return result
+def update_balance(new_balance):
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    UPDATE account_state
+    SET balance = ?
+    WHERE id = 1
+    """, (new_balance,))
+
+    conn.commit()
+    conn.close()
