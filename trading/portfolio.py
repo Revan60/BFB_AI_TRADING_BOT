@@ -113,3 +113,38 @@ def get_portfolio_summary():
     conn.close()
 
     return positions
+
+def get_detailed_portfolio():
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT symbol, quantity, average_price
+    FROM portfolio
+    """)
+
+    positions = cursor.fetchall()
+
+    conn.close()
+
+    portfolio = []
+
+    for position in positions:
+
+        symbol = position[0]
+        quantity = position[1]
+        average_price = position[2]
+
+        value = quantity * average_price
+
+        portfolio.append(
+            (
+                symbol,
+                quantity,
+                average_price,
+                value
+            )
+        )
+
+    return portfolio
