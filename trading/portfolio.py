@@ -97,3 +97,19 @@ def calculate_position_value():
         )
 
     return total_value
+def get_portfolio_summary():
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT symbol, quantity, average_price
+    FROM portfolio
+    ORDER BY symbol
+    """)
+
+    positions = cursor.fetchall()
+
+    conn.close()
+
+    return positions
