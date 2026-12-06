@@ -13,6 +13,10 @@ from risk.take_profit import (
     calculate_take_profit
 )
 
+from risk.market_safety import (
+    market_safety_check
+)
+
 from risk.risk_manager import (
     advanced_risk_check
 )
@@ -21,28 +25,44 @@ from risk.risk_manager import (
 def execute_trade(decision):
 
     symbol = "ABB"
-    price = 10
+
+    # Demo qiymətləri
+    current_price = 10
+    previous_price = 9.8
 
     capital = 1000
     risk_percent = 1
 
+    # Market Safety Layer
+    market_safe = market_safety_check(
+        current_price,
+        previous_price
+    )
+
+    if not market_safe:
+
+        return (
+            "Market Safety Block"
+        )
+
     stop_loss = calculate_stop_loss(
-        price
+        current_price
     )
 
     take_profit = calculate_take_profit(
-        price
+        current_price
     )
 
     quantity = calculate_position_size(
         capital,
         risk_percent,
-        price,
+        current_price,
         stop_loss
     )
 
     position_value = (
-        quantity * price
+        quantity *
+        current_price
     )
 
     risk_check = (
@@ -61,11 +81,17 @@ def execute_trade(decision):
 
     if decision == "BUY":
 
-        buy_stock(
+        result = buy_stock(
             symbol,
             quantity,
-            price
+            current_price
         )
+
+        if not result:
+
+            return (
+                "BUY əməliyyatı bloklandı."
+            )
 
         print(
             f"Stop Loss: {stop_loss}"
@@ -81,11 +107,17 @@ def execute_trade(decision):
 
     if decision == "SELL":
 
-        sell_stock(
+        result = sell_stock(
             symbol,
             1,
-            price
+            current_price
         )
+
+        if result is False:
+
+            return (
+                "SELL əməliyyatı bloklandı."
+            )
 
         return (
             "SELL əməliyyatı icra edildi."
