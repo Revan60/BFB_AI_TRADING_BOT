@@ -7,6 +7,10 @@ from trading.portfolio import (
     get_portfolio_summary
 )
 
+from trading.auto_trade import (
+    execute_trade
+)
+
 from risk.risk_manager import (
     calculate_drawdown_limit,
     get_risk_status
@@ -29,11 +33,13 @@ from indicators.decision_engine import (
     make_decision
 )
 
+
 # Test qiymətləri
 prices = [
     10, 11, 12, 11, 13,
     14, 15, 14, 16, 18
 ]
+
 
 # İndikatorlar
 rsi = calculate_rsi(prices)
@@ -42,11 +48,13 @@ macd = calculate_macd(prices)
 
 current_price = prices[-1]
 
+
 signal = get_strategy_signal(
     rsi,
     current_price,
     ema
 )
+
 
 # Hesab məlumatları
 balance, trading_mode = get_account_info()
@@ -55,7 +63,11 @@ portfolio_value = calculate_position_value()
 
 positions = get_portfolio_summary()
 
-total_capital = balance + portfolio_value
+total_capital = (
+    balance +
+    portfolio_value
+)
+
 
 # Risk sistemi
 risk_limit = calculate_drawdown_limit(
@@ -67,6 +79,7 @@ risk_status = get_risk_status(
     risk_limit
 )
 
+
 # Decision Engine
 decision = make_decision(
     rsi,
@@ -74,27 +87,47 @@ decision = make_decision(
     risk_status
 )
 
+
+# Auto Trade
+trade_result = execute_trade(
+    decision
+)
+
+
 # Analitika
 profit = calculate_profit(
     total_capital,
     INITIAL_CAPITAL
 )
 
-profit_percent = calculate_profit_percent(
-    total_capital,
-    INITIAL_CAPITAL
+profit_percent = (
+    calculate_profit_percent(
+        total_capital,
+        INITIAL_CAPITAL
+    )
 )
+
 
 # Dashboard
 print("=" * 50)
 print(PROJECT_NAME)
 print("=" * 50)
 
-print(f"Versiya: {VERSION}")
-print(f"Rejim: {trading_mode}")
+print(
+    f"Versiya: {VERSION}"
+)
 
-print(f"Balans: {balance} AZN")
-print(f"Portfel Dəyəri: {portfolio_value} AZN")
+print(
+    f"Rejim: {trading_mode}"
+)
+
+print(
+    f"Balans: {balance} AZN"
+)
+
+print(
+    f"Portfel Dəyəri: {portfolio_value} AZN"
+)
 
 print("\nPORTFEL")
 
@@ -105,24 +138,65 @@ for position in positions:
     price = position[2]
 
     print(
-        f"{symbol} | {quantity} lot | {price} AZN"
+        f"{symbol} | "
+        f"{quantity} lot | "
+        f"{price} AZN"
     )
 
-print(f"\nÜmumi Kapital: {total_capital} AZN")
+print(
+    f"\nÜmumi Kapital: "
+    f"{total_capital} AZN"
+)
 
-print(f"Risk Limiti: {risk_limit} AZN")
-print(f"Risk Status: {risk_status}")
+print(
+    f"Risk Limiti: "
+    f"{risk_limit} AZN"
+)
 
-print(f"Mənfəət: {profit:.2f} AZN")
-print(f"Gəlirlilik: {profit_percent:.2f}%")
+print(
+    f"Risk Status: "
+    f"{risk_status}"
+)
+
+print(
+    f"Mənfəət: "
+    f"{profit:.2f} AZN"
+)
+
+print(
+    f"Gəlirlilik: "
+    f"{profit_percent:.2f}%"
+)
 
 print("\nTEXNİKİ ANALİZ")
 
-print(f"RSI: {rsi}")
-print(f"EMA: {ema}")
-print(f"MACD: {macd}")
+print(
+    f"RSI: {rsi}"
+)
 
-print(f"RSI Strategiyası: {signal}")
-print(f"Decision Engine: {decision}")
+print(
+    f"EMA: {ema}"
+)
 
-print("\nBFB AI Trading Bot başladı.")
+print(
+    f"MACD: {macd}"
+)
+
+print(
+    f"RSI Strategiyası: "
+    f"{signal}"
+)
+
+print(
+    f"Decision Engine: "
+    f"{decision}"
+)
+
+print(
+    f"Auto Trade: "
+    f"{trade_result}"
+)
+
+print(
+    "\nBFB AI Trading Bot başladı."
+)

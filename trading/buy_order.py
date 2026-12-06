@@ -4,6 +4,10 @@ from database.account import (
 )
 
 from trading.portfolio import create_position
+from trading.trade_history import (
+    record_trade
+)
+
 from database.db import get_connection
 
 from risk.risk_manager import (
@@ -21,7 +25,7 @@ def buy_stock(symbol, quantity, price):
     )
 
     risk_lock = check_risk_lock(
-        balance - 200,
+        balance,
         limit
     )
 
@@ -31,7 +35,7 @@ def buy_stock(symbol, quantity, price):
             "Risk Kilidi Aktivdir. Alış qadağandır."
         )
 
-        return
+        return False
 
     total_cost = quantity * price
 
@@ -67,6 +71,15 @@ def buy_stock(symbol, quantity, price):
     conn.commit()
     conn.close()
 
+    record_trade(
+        "BUY",
+        symbol,
+        quantity,
+        price
+    )
+
     print(
         f"{symbol} alındı. Yeni balans: {new_balance}"
     )
+
+    return True

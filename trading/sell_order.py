@@ -1,6 +1,10 @@
 from database.account import get_account_info
 from database.db import get_connection
 
+from trading.trade_history import (
+    record_trade
+)
+
 
 def sell_stock(symbol, quantity, price):
 
@@ -75,6 +79,13 @@ def sell_stock(symbol, quantity, price):
 
     conn.commit()
     conn.close()
+
+    record_trade(
+        "SELL",
+        symbol,
+        quantity,
+        price
+    )
 
     print(
         f"{symbol} satıldı. Balans artırıldı."
