@@ -3,15 +3,32 @@ from database.account import (
     update_balance
 )
 
-from trading.portfolio import create_position
+from notifications.telegram_bot import (
+    send_telegram_message
+)
+
+from risk.stop_loss import (
+    calculate_stop_loss
+)
+
+from risk.take_profit import (
+    calculate_take_profit
+)
+
+from trading.portfolio import (
+    create_position,
+    calculate_position_value
+)
+
 from trading.trade_history import (
     record_trade
 )
 
-from database.db import get_connection
+from database.db import (
+    get_connection
+)
 
 from risk.risk_manager import (
-    calculate_drawdown_limit,
     check_risk_lock
 )
 
@@ -20,13 +37,17 @@ def buy_stock(symbol, quantity, price):
 
     balance, mode = get_account_info()
 
-    limit = calculate_drawdown_limit(
-        balance
+    portfolio_value = (
+        calculate_position_value()
+    )
+
+    current_capital = (
+        balance +
+        portfolio_value
     )
 
     risk_lock = check_risk_lock(
-        balance,
-        limit
+        current_capital
     )
 
     if risk_lock:
@@ -35,17 +56,33 @@ def buy_stock(symbol, quantity, price):
             "Risk Kilidi Aktivdir. Alış qadağandır."
         )
 
+        send_telegram_message(
+            "⚠️ Risk Kilidi Aktivdir. BUY əməliyyatı bloklandı."
+        )
+
         return False
 
     total_cost = quantity * price
 
     if balance < total_cost:
-        print("Balans kifayət etmir.")
-        return
 
-    new_balance = balance - total_cost
+        print(
+            "Balans kifayət etmir."
+        )
 
-    update_balance(new_balance)
+        send_telegram_message(
+            "❌ BUY əməliyyatı uğursuz oldu. Balans kifayət etmir."
+        )
+
+        return False
+
+    new_balance = (
+        balance - total_cost
+    )
+
+    update_balance(
+        new_balance
+    )
 
     create_position(
         symbol,
@@ -54,19 +91,28 @@ def buy_stock(symbol, quantity, price):
     )
 
     conn = get_connection()
+
     cursor = conn.cursor()
 
-    cursor.execute("""
-    INSERT INTO trades
-    (symbol, trade_type, quantity, price)
-    VALUES
-    (?, ?, ?, ?)
-    """, (
-        symbol,
-        "BUY",
-        quantity,
-        price
-    ))
+    cursor.execute(
+        """
+        INSERT INTO trades
+        (
+            symbol,
+            trade_type,
+            quantity,
+            price
+        )
+        VALUES
+        (?, ?, ?, ?)
+        """,
+        (
+            symbol,
+            "BUY",
+            quantity,
+            price
+        )
+    )
 
     conn.commit()
     conn.close()
@@ -76,6 +122,30 @@ def buy_stock(symbol, quantity, price):
         symbol,
         quantity,
         price
+    )
+
+    stop_loss = calculate_stop_loss(
+        price
+    )
+
+    take_profit = calculate_take_profit(
+        price
+    )
+
+    send_telegram_message(
+        f"""
+✅ BUY
+
+Səhm: {symbol}
+Miqdar: {quantity}
+Qiymət: {price} AZN
+
+Stop Loss: {stop_loss} AZN
+Take Profit: {take_profit} AZN
+
+Yeni Balans:
+{new_balance:.2f} AZN
+"""
     )
 
     print(

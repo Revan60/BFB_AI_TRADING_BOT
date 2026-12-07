@@ -2,13 +2,16 @@ from risk.stop_loss import (
     calculate_stop_loss
 )
 
-price = 20
+entry_price = 10
 
 stop_loss = calculate_stop_loss(
-    price
+    entry_price
 )
 
 print(
-    "Stop Loss:",
-    stop_loss
+    f"Giriş Qiyməti: {entry_price}"
+)
+
+print(
+    f"Stop Loss: {stop_loss}"
 )

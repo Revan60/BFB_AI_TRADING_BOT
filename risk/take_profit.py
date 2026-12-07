@@ -1,14 +1,22 @@
+from config import (
+    DEFAULT_TAKE_PROFIT
+)
+
+
 def calculate_take_profit(
     entry_price,
-    percent=20
+    percent=DEFAULT_TAKE_PROFIT
 ):
     """
     Take Profit hesablayır.
-    Default: 20%
     """
 
-    target_price = entry_price * (
-        1 + percent / 100
+    target_price = (
+        entry_price *
+        (1 + percent / 100)
     )
 
-    return round(target_price, 2)
+    return round(
+        target_price,
+        2
+    )

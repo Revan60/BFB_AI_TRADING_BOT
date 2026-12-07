@@ -1,3 +1,8 @@
+from config import (
+    INITIAL_CAPITAL,
+    MAX_DRAWDOWN
+)
+
 from risk.daily_limits import (
     check_daily_loss
 )
@@ -7,15 +12,19 @@ from risk.position_limits import (
 )
 
 
-def calculate_drawdown_limit(total_capital):
+def calculate_drawdown_limit():
 
-    return total_capital * 0.95
+    return (
+        INITIAL_CAPITAL *
+        (1 - MAX_DRAWDOWN)
+    )
 
 
 def check_risk_lock(
-    current_capital,
-    limit
+    current_capital
 ):
+
+    limit = calculate_drawdown_limit()
 
     if current_capital < limit:
 
@@ -25,11 +34,13 @@ def check_risk_lock(
 
 
 def get_risk_status(
-    current_capital,
-    limit
+    current_capital
 ):
 
+    limit = calculate_drawdown_limit()
+
     if current_capital < limit:
+
         return "LOCKED"
 
     return "ACTIVE"

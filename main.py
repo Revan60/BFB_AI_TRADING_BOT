@@ -70,13 +70,10 @@ total_capital = (
 
 
 # Risk sistemi
-risk_limit = calculate_drawdown_limit(
-    total_capital
-)
+risk_limit = calculate_drawdown_limit()
 
 risk_status = get_risk_status(
-    total_capital,
-    risk_limit
+    total_capital
 )
 
 

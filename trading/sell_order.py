@@ -5,6 +5,10 @@ from trading.trade_history import (
     record_trade
 )
 
+from notifications.telegram_bot import (
+    send_telegram_message
+)
+
 
 def sell_stock(symbol, quantity, price):
 
@@ -21,19 +25,33 @@ def sell_stock(symbol, quantity, price):
     position = cursor.fetchone()
 
     if position is None:
-        print("Bu səhm portfeldə yoxdur.")
+
+        print(
+            "Bu səhm portfeldə yoxdur."
+        )
+
         conn.close()
-        return
+
+        return False
 
     position_id = position[0]
+
     current_quantity = position[1]
 
     if quantity > current_quantity:
-        print("Kifayət qədər səhm yoxdur.")
-        conn.close()
-        return
 
-    remaining_quantity = current_quantity - quantity
+        print(
+            "Kifayət qədər səhm yoxdur."
+        )
+
+        conn.close()
+
+        return False
+
+    remaining_quantity = (
+        current_quantity -
+        quantity
+    )
 
     if remaining_quantity == 0:
 
@@ -67,7 +85,12 @@ def sell_stock(symbol, quantity, price):
 
     cursor.execute("""
     INSERT INTO trades
-    (symbol, trade_type, quantity, price)
+    (
+        symbol,
+        trade_type,
+        quantity,
+        price
+    )
     VALUES
     (?, ?, ?, ?)
     """, (
@@ -87,6 +110,21 @@ def sell_stock(symbol, quantity, price):
         price
     )
 
+    send_telegram_message(
+        f"""
+🔴 SELL
+
+Səhm: {symbol}
+Miqdar: {quantity}
+Qiymət: {price} AZN
+
+Yeni Balans:
+{new_balance:.2f} AZN
+"""
+    )
+
     print(
         f"{symbol} satıldı. Balans artırıldı."
     )
+
+    return True
