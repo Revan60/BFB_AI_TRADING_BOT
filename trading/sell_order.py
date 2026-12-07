@@ -9,6 +9,10 @@ from notifications.telegram_bot import (
     send_telegram_message
 )
 
+from logs.logger import (
+    write_log
+)
+
 
 def sell_stock(symbol, quantity, price):
 
@@ -26,6 +30,10 @@ def sell_stock(symbol, quantity, price):
 
     if position is None:
 
+        write_log(
+            f"SELL FAILED - {symbol} NOT FOUND"
+        )
+
         print(
             "Bu səhm portfeldə yoxdur."
         )
@@ -39,6 +47,10 @@ def sell_stock(symbol, quantity, price):
     current_quantity = position[1]
 
     if quantity > current_quantity:
+
+        write_log(
+            f"SELL FAILED - {symbol} INSUFFICIENT SHARES"
+        )
 
         print(
             "Kifayət qədər səhm yoxdur."
@@ -108,6 +120,12 @@ def sell_stock(symbol, quantity, price):
         symbol,
         quantity,
         price
+    )
+
+    write_log(
+        f"SELL {symbol} "
+        f"{quantity} lot "
+        f"{price} AZN"
     )
 
     send_telegram_message(

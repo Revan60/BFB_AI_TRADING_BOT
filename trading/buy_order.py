@@ -32,6 +32,10 @@ from risk.risk_manager import (
     check_risk_lock
 )
 
+from logs.logger import (
+    write_log
+)
+
 
 def buy_stock(symbol, quantity, price):
 
@@ -52,6 +56,10 @@ def buy_stock(symbol, quantity, price):
 
     if risk_lock:
 
+        write_log(
+            "RISK LOCK - BUY BLOCKED"
+        )
+
         print(
             "Risk Kilidi Aktivdir. Alış qadağandır."
         )
@@ -65,6 +73,10 @@ def buy_stock(symbol, quantity, price):
     total_cost = quantity * price
 
     if balance < total_cost:
+
+        write_log(
+            f"BUY FAILED - {symbol} - Insufficient Balance"
+        )
 
         print(
             "Balans kifayət etmir."
@@ -130,6 +142,12 @@ def buy_stock(symbol, quantity, price):
 
     take_profit = calculate_take_profit(
         price
+    )
+
+    write_log(
+        f"BUY {symbol} "
+        f"{quantity} lot "
+        f"{price} AZN"
     )
 
     send_telegram_message(

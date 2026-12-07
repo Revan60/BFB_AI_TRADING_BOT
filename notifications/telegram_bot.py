@@ -6,10 +6,19 @@ from config import (
     TELEGRAM_CHAT_ID
 )
 
+from logs.logger import (
+    write_log
+)
+
 
 def send_telegram_message(message):
 
     if not TELEGRAM_ENABLED:
+
+        write_log(
+            "TELEGRAM DISABLED"
+        )
+
         return False
 
     url = (
@@ -31,9 +40,26 @@ def send_telegram_message(message):
             timeout=10
         )
 
+        if response.ok:
+
+            write_log(
+                "TELEGRAM MESSAGE SENT"
+            )
+
+        else:
+
+            write_log(
+                f"TELEGRAM FAILED "
+                f"STATUS {response.status_code}"
+            )
+
         return response.ok
 
     except Exception as error:
+
+        write_log(
+            f"TELEGRAM ERROR: {error}"
+        )
 
         print(
             f"Telegram Error: {error}"

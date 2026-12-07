@@ -1,10 +1,25 @@
 from datetime import datetime
 
+from config import LOG_FILE
+
 
 def write_log(message):
-    with open("logs/bot.log", "a", encoding="utf-8") as file:
-        current_time = datetime.now()
+
+    timestamp = datetime.now().strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+
+    log_message = (
+        f"[{timestamp}] "
+        f"{message}\n"
+    )
+
+    with open(
+        LOG_FILE,
+        "a",
+        encoding="utf-8"
+    ) as file:
 
         file.write(
-            f"[{current_time}] {message}\n"
+            log_message
         )
