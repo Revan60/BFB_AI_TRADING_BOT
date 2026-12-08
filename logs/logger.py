@@ -1,5 +1,4 @@
 from datetime import datetime
-
 from config import LOG_FILE
 
 
@@ -20,6 +19,4 @@ def write_log(message):
         encoding="utf-8"
     ) as file:
 
-        file.write(
-            log_message
-        )
+        file.write(log_message)

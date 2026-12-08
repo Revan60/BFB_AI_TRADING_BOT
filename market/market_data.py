@@ -8,9 +8,7 @@ def get_live_price(symbol):
 
     try:
 
-        stock = yf.Ticker(
-            symbol
-        )
+        stock = yf.Ticker(symbol)
 
         data = stock.history(
             period="1d"
@@ -33,3 +31,32 @@ def get_live_price(symbol):
         )
 
         return None
+
+
+def get_price_history(symbol):
+    """
+    Son 1 aylıq bağlanış qiymətlərini qaytarır.
+    """
+
+    try:
+
+        stock = yf.Ticker(symbol)
+
+        data = stock.history(
+            period="1mo"
+        )
+
+        if data.empty:
+            return []
+
+        return list(
+            data["Close"]
+        )
+
+    except Exception as e:
+
+        print(
+            f"History Error: {e}"
+        )
+
+        return []

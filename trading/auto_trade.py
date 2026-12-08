@@ -26,13 +26,12 @@ from logs.logger import (
 )
 
 
-def execute_trade(decision):
-
-    symbol = "ABB"
-
-    # Demo qiymətləri
-    current_price = 10
-    previous_price = 9.8
+def execute_trade(
+    decision,
+    symbol,
+    current_price,
+    previous_price
+):
 
     capital = 1000
     risk_percent = 1
@@ -45,7 +44,7 @@ def execute_trade(decision):
     if not market_safe:
 
         write_log(
-            "AUTO TRADE BLOCKED - MARKET SAFETY"
+            f"AUTO TRADE BLOCKED - MARKET SAFETY - {symbol}"
         )
 
         return (
@@ -83,7 +82,7 @@ def execute_trade(decision):
     if not risk_check:
 
         write_log(
-            "AUTO TRADE BLOCKED - RISK CHECK"
+            f"AUTO TRADE BLOCKED - RISK CHECK - {symbol}"
         )
 
         return (
@@ -105,7 +104,7 @@ def execute_trade(decision):
         if not result:
 
             write_log(
-                "AUTO TRADE BUY FAILED"
+                f"AUTO TRADE BUY FAILED - {symbol}"
             )
 
             return (
@@ -113,7 +112,9 @@ def execute_trade(decision):
             )
 
         write_log(
-            f"AUTO TRADE BUY EXECUTED - {symbol}"
+            f"AUTO TRADE BUY EXECUTED - "
+            f"{symbol} | "
+            f"Price={current_price}"
         )
 
         print(
@@ -143,7 +144,7 @@ def execute_trade(decision):
         if result is False:
 
             write_log(
-                "AUTO TRADE SELL FAILED"
+                f"AUTO TRADE SELL FAILED - {symbol}"
             )
 
             return (
@@ -151,7 +152,9 @@ def execute_trade(decision):
             )
 
         write_log(
-            f"AUTO TRADE SELL EXECUTED - {symbol}"
+            f"AUTO TRADE SELL EXECUTED - "
+            f"{symbol} | "
+            f"Price={current_price}"
         )
 
         return (
@@ -159,7 +162,9 @@ def execute_trade(decision):
         )
 
     write_log(
-        "AUTO TRADE HOLD"
+        f"AUTO TRADE HOLD - {symbol}"
     )
 
-    return "Əməliyyat yoxdur."
+    return (
+        "Əməliyyat yoxdur."
+    )
