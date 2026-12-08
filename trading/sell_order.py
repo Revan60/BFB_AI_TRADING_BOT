@@ -20,7 +20,7 @@ def sell_stock(symbol, quantity, price):
     cursor = conn.cursor()
 
     cursor.execute("""
-    SELECT id, quantity
+    SELECT id, quantity, average_price
     FROM portfolio
     WHERE symbol = ?
     LIMIT 1
@@ -43,8 +43,8 @@ def sell_stock(symbol, quantity, price):
         return False
 
     position_id = position[0]
-
     current_quantity = position[1]
+    average_price = position[2]
 
     if quantity > current_quantity:
 
@@ -59,6 +59,10 @@ def sell_stock(symbol, quantity, price):
         conn.close()
 
         return False
+
+    pnl = (
+        price - average_price
+    ) * quantity
 
     remaining_quantity = (
         current_quantity -
@@ -87,7 +91,9 @@ def sell_stock(symbol, quantity, price):
 
     income = quantity * price
 
-    new_balance = balance + income
+    new_balance = (
+        balance + income
+    )
 
     cursor.execute("""
     UPDATE account_state
@@ -125,7 +131,8 @@ def sell_stock(symbol, quantity, price):
     write_log(
         f"SELL {symbol} "
         f"{quantity} lot "
-        f"{price} AZN"
+        f"{price} AZN | "
+        f"PnL={pnl:.2f}"
     )
 
     send_telegram_message(
@@ -136,13 +143,20 @@ Səhm: {symbol}
 Miqdar: {quantity}
 Qiymət: {price} AZN
 
+PnL:
+{pnl:.2f} AZN
+
 Yeni Balans:
 {new_balance:.2f} AZN
 """
     )
 
     print(
-        f"{symbol} satıldı. Balans artırıldı."
+        f"{symbol} satıldı."
+    )
+
+    print(
+        f"PnL: {pnl:.2f} AZN"
     )
 
     return True
