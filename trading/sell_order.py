@@ -107,15 +107,17 @@ def sell_stock(symbol, quantity, price):
         symbol,
         trade_type,
         quantity,
-        price
+        price,
+        pnl
     )
     VALUES
-    (?, ?, ?, ?)
+    (?, ?, ?, ?, ?)
     """, (
         symbol,
         "SELL",
         quantity,
-        price
+        price,
+        pnl
     ))
 
     conn.commit()

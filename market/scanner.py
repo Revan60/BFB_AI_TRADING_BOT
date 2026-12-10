@@ -3,7 +3,7 @@ from market.market_data import (
 )
 
 from market.watchlist import (
-    WATCHLIST
+    ALL_WATCHLIST
 )
 
 
@@ -11,7 +11,7 @@ def scan_market():
 
     results = {}
 
-    for symbol in WATCHLIST:
+    for symbol in ALL_WATCHLIST:
 
         price = get_live_price(
             symbol

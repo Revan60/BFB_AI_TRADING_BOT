@@ -2,10 +2,15 @@ GLOBAL_WATCHLIST = [
     "AAPL",
     "MSFT",
     "GOOGL",
-    "TSLA"
+    "TSLA",
 ]
 
 AZ_WATCHLIST = [
     "ABB",
-    "PASHA"
+    "PASHA",
 ]
+
+ALL_WATCHLIST = (
+    GLOBAL_WATCHLIST +
+    AZ_WATCHLIST
+)

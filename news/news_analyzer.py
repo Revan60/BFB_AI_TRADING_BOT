@@ -5,6 +5,9 @@ from news.sentiment import (
 
 def get_news_score(news_list):
 
+    if not news_list:
+        return 0
+
     total_score = 0
 
     for news in news_list:
@@ -14,3 +17,18 @@ def get_news_score(news_list):
         )
 
     return total_score
+
+
+def get_news_signal(news_list):
+
+    score = get_news_score(
+        news_list
+    )
+
+    if score > 0:
+        return "BULLISH"
+
+    if score < 0:
+        return "BEARISH"
+
+    return "NEUTRAL"

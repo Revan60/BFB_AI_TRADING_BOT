@@ -41,6 +41,7 @@ def create_tables():
         trade_type TEXT,
         quantity REAL,
         price REAL,
+        pnl REAL DEFAULT 0,
         trade_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """)

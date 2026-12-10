@@ -18,17 +18,31 @@ def get_az_market_data():
     for symbol in AZ_STOCKS:
 
         market_data[symbol] = {
+            "type": "STOCK",
             "price": None,
             "source": "BFB",
-            "status": "WAITING_FOR_DATA_SOURCE"
+            "market": "AZERBAIJAN",
+            "status": "TRACKING"
         }
 
     for symbol in AZ_BONDS:
 
         market_data[symbol] = {
+            "type": "BOND",
             "yield": None,
             "source": "BFB",
-            "status": "WAITING_FOR_DATA_SOURCE"
+            "market": "AZERBAIJAN",
+            "status": "TRACKING"
         }
 
     return market_data
+
+
+def get_az_stock_list():
+
+    return AZ_STOCKS
+
+
+def get_az_bond_list():
+
+    return AZ_BONDS

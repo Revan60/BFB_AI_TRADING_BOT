@@ -5,8 +5,4 @@ from market.az_market import (
 data = get_az_market_data()
 
 for symbol, info in data.items():
-
-    print(
-        f"{symbol} -> "
-        f"{info['status']}"
-    )
+    print(symbol, info["status"])

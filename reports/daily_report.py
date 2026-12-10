@@ -1,157 +1,48 @@
-import time
-
-from market.market_data import (
-    get_price_history,
-    get_live_price
-)
-
-from market.watchlist import (
-    GLOBAL_WATCHLIST
-)
-
-from indicators.rsi import (
-    calculate_rsi
-)
-
-from indicators.ema import (
-    calculate_ema
-)
-
-from indicators.macd import (
-    calculate_macd
-)
-
-from indicators.decision_engine import (
-    make_decision
-)
-
-from trading.auto_trade import (
-    execute_trade
-)
-
-from reports.daily_report import (
-    generate_daily_report
-)
-
-from logs.logger import (
-    write_log
+from reports.performance import (
+    get_total_pnl,
+    get_winning_trades,
+    get_losing_trades,
+    get_total_trades,
+    get_win_rate
 )
 
 
-def run_demo_loop():
+def generate_daily_report(
+    initial_capital,
+    current_capital,
+    total_trades=None,
+    winning_trades=None,
+    losing_trades=None
+):
 
-    write_log(
-        "Demo Loop V4 başladıldı."
-    )
+    total_pnl = get_total_pnl()
 
-    initial_capital = 1000
-    current_capital = 1000
+    win_count = get_winning_trades()
 
-    total_trades = 0
-    winning_trades = 0
-    losing_trades = 0
+    loss_count = get_losing_trades()
 
-    loop_counter = 0
+    trade_count = get_total_trades()
 
-    while True:
+    win_rate = get_win_rate()
 
-        print("\n=== Yeni Analiz Dövrü ===\n")
+    report = f"""
+========== DAILY REPORT ==========
 
-        for symbol in GLOBAL_WATCHLIST:
+Initial Capital: {initial_capital:.2f} AZN
 
-            prices = get_price_history(
-                symbol
-            )
+Current Capital: {current_capital:.2f} AZN
 
-            if len(prices) < 10:
+Total PnL: {total_pnl:.2f} AZN
 
-                write_log(
-                    f"{symbol}: kifayət qədər məlumat yoxdur."
-                )
+Total Trades: {trade_count}
 
-                continue
+Winning Trades: {win_count}
 
-            current_price = get_live_price(
-                symbol
-            )
+Losing Trades: {loss_count}
 
-            previous_price = prices[-2]
+Win Rate: {win_rate:.2f}%
 
-            rsi = calculate_rsi(
-                prices
-            )
+==================================
+"""
 
-            ema = calculate_ema(
-                prices
-            )
-
-            macd = calculate_macd(
-                prices
-            )
-
-            decision = make_decision(
-                rsi,
-                macd,
-                "ACTIVE"
-            )
-
-            result = (
-                f"{symbol} | "
-                f"Price={current_price} | "
-                f"RSI={rsi} | "
-                f"EMA={ema} | "
-                f"MACD={macd} | "
-                f"Decision={decision}"
-            )
-
-            print(result)
-
-            write_log(
-                result
-            )
-
-            trade_result = execute_trade(
-                decision,
-                symbol,
-                current_price,
-                previous_price
-            )
-
-            print(
-                f"Trade Result: {trade_result}"
-            )
-
-            write_log(
-                f"{symbol} | {trade_result}"
-            )
-
-            if decision in ["BUY", "SELL"]:
-
-                total_trades += 1
-
-        loop_counter += 1
-
-        # Hər 10 dövrdən bir hesabat çıxar
-        if loop_counter % 10 == 0:
-
-            report = generate_daily_report(
-                initial_capital,
-                current_capital,
-                total_trades,
-                winning_trades,
-                losing_trades
-            )
-
-            print(report)
-
-            write_log(report)
-
-        print(
-            "\n60 saniyə gözlənilir...\n"
-        )
-
-        time.sleep(60)
-
-
-if __name__ == "__main__":
-    run_demo_loop()
+    return report

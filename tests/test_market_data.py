@@ -1,12 +1,14 @@
 from market.market_data import (
-    get_live_price
-)
-
-price = get_live_price(
-    "AAPL"
+    get_live_price,
+    get_price_history
 )
 
 print(
-    "AAPL:",
-    price
+    get_live_price("AAPL")
+)
+
+print(
+    len(
+        get_price_history("AAPL")
+    )
 )

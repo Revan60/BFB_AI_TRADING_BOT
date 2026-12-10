@@ -21,4 +21,7 @@ def calculate_position_size(
         risk_amount / stop_distance
     )
 
+    if position_size < 1:
+        return 1
+
     return position_size

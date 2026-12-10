@@ -2,12 +2,20 @@ from indicators.decision_engine import (
     make_decision
 )
 
-decision = make_decision(
-    rsi=83.33,
-    macd=2.0,
-    risk_status="ACTIVE"
+print(
+    make_decision(
+        25,
+        1.5,
+        "ACTIVE",
+        "BULLISH"
+    )
 )
 
 print(
-    f"Qərar: {decision}"
+    make_decision(
+        80,
+        -1.5,
+        "ACTIVE",
+        "BEARISH"
+    )
 )

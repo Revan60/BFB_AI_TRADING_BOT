@@ -35,7 +35,7 @@ def get_live_price(symbol):
 
 def get_price_history(symbol):
     """
-    Son 1 aylıq bağlanış qiymətlərini qaytarır.
+    Son 3 aylıq bağlanış qiymətlərini qaytarır.
     """
 
     try:
@@ -43,7 +43,7 @@ def get_price_history(symbol):
         stock = yf.Ticker(symbol)
 
         data = stock.history(
-            period="1mo"
+            period="3mo"
         )
 
         if data.empty:

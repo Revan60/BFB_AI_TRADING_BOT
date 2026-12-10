@@ -43,6 +43,14 @@ from reports.daily_report import (
     generate_daily_report
 )
 
+from news.news_fetcher import (
+    get_news
+)
+
+from news.news_analyzer import (
+    get_news_signal
+)
+
 from logs.logger import (
     write_log
 )
@@ -96,10 +104,17 @@ def run_demo_loop():
                 prices
             )
 
+            news_list = get_news()
+
+            news_signal = get_news_signal(
+                news_list
+            )
+
             decision = make_decision(
                 rsi,
                 macd,
-                "ACTIVE"
+                "ACTIVE",
+                news_signal
             )
 
             result = (
@@ -108,6 +123,7 @@ def run_demo_loop():
                 f"RSI={rsi} | "
                 f"EMA={ema} | "
                 f"MACD={macd} | "
+                f"News={news_signal} | "
                 f"Decision={decision}"
             )
 
