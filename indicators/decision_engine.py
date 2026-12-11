@@ -9,15 +9,13 @@ def make_decision(
         return "NO TRADE"
 
     if (
-        rsi < 30 and
-        macd > 0 and
+        rsi <= 45 and
         news_signal != "BEARISH"
     ):
         return "BUY"
 
     if (
-        rsi > 70 and
-        macd < 0 and
+        rsi >= 60 and
         news_signal != "BULLISH"
     ):
         return "SELL"

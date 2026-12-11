@@ -5,6 +5,15 @@ from trading.position_sizing import (
     calculate_position_size
 )
 
+from trading.portfolio import (
+    calculate_position_value,
+    get_portfolio_summary
+)
+
+from database.account import (
+    get_account_info
+)
+
 from risk.stop_loss import (
     calculate_stop_loss
 )
@@ -33,7 +42,50 @@ def execute_trade(
     previous_price
 ):
 
-    capital = 1000
+    if decision == "HOLD":
+
+        write_log(
+            f"AUTO TRADE HOLD - {symbol}"
+        )
+
+        return "Əməliyyat yoxdur."
+
+    if decision == "NO DATA":
+
+        write_log(
+            f"AUTO TRADE NO DATA - {symbol}"
+        )
+
+        return "Əməliyyat yoxdur."
+
+    portfolio = get_portfolio_summary()
+
+    owned_symbols = [
+        row[0]
+        for row in portfolio
+    ]
+
+    if decision == "BUY":
+
+        if symbol in owned_symbols:
+
+            write_log(
+                f"AUTO TRADE BUY SKIPPED - ALREADY OWNED - {symbol}"
+            )
+
+            return "Portfeldə artıq mövcuddur."
+
+    balance, mode = get_account_info()
+
+    portfolio_value = (
+        calculate_position_value()
+    )
+
+    capital = (
+        balance +
+        portfolio_value
+    )
+
     risk_percent = 1
 
     market_safe = market_safety_check(
@@ -47,9 +99,7 @@ def execute_trade(
             f"AUTO TRADE BLOCKED - MARKET SAFETY - {symbol}"
         )
 
-        return (
-            "Market Safety Block"
-        )
+        return "Market Safety Block"
 
     stop_loss = calculate_stop_loss(
         current_price
@@ -71,12 +121,10 @@ def execute_trade(
         current_price
     )
 
-    risk_check = (
-        advanced_risk_check(
-            capital,
-            position_value,
-            0
-        )
+    risk_check = advanced_risk_check(
+        capital,
+        position_value,
+        0
     )
 
     if not risk_check:
@@ -85,9 +133,7 @@ def execute_trade(
             f"AUTO TRADE BLOCKED - RISK CHECK - {symbol}"
         )
 
-        return (
-            "Risk yoxlamasından keçmədi."
-        )
+        return "Risk yoxlamasından keçmədi."
 
     if decision == "BUY":
 
@@ -107,9 +153,7 @@ def execute_trade(
                 f"AUTO TRADE BUY FAILED - {symbol}"
             )
 
-            return (
-                "BUY əməliyyatı bloklandı."
-            )
+            return "BUY əməliyyatı bloklandı."
 
         write_log(
             f"AUTO TRADE BUY EXECUTED - "
@@ -125,11 +169,17 @@ def execute_trade(
             f"Take Profit: {take_profit}"
         )
 
-        return (
-            "BUY əməliyyatı icra edildi."
-        )
+        return "BUY əməliyyatı icra edildi."
 
     if decision == "SELL":
+
+        if symbol not in owned_symbols:
+
+            write_log(
+                f"AUTO TRADE SELL SKIPPED - NOT IN PORTFOLIO - {symbol}"
+            )
+
+            return "Portfeldə yoxdur."
 
         write_log(
             f"AUTO TRADE SELL SIGNAL - {symbol}"
@@ -147,9 +197,7 @@ def execute_trade(
                 f"AUTO TRADE SELL FAILED - {symbol}"
             )
 
-            return (
-                "SELL əməliyyatı bloklandı."
-            )
+            return "SELL əməliyyatı bloklandı."
 
         write_log(
             f"AUTO TRADE SELL EXECUTED - "
@@ -157,14 +205,6 @@ def execute_trade(
             f"Price={current_price}"
         )
 
-        return (
-            "SELL əməliyyatı icra edildi."
-        )
+        return "SELL əməliyyatı icra edildi."
 
-    write_log(
-        f"AUTO TRADE HOLD - {symbol}"
-    )
-
-    return (
-        "Əməliyyat yoxdur."
-    )
+    return "Əməliyyat yoxdur."

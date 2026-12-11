@@ -2,12 +2,11 @@ from market.scanner import (
     scan_market
 )
 
-data = scan_market()
+results = scan_market()
 
-for symbol, price in data.items():
+for symbol, data in results.items():
 
-    print(
-        symbol,
-        ":",
-        price
-    )
+    print("\n", symbol)
+    
+    for key, value in data.items():
+        print(f"{key}: {value}")

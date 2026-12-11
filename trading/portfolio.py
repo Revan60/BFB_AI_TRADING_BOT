@@ -1,4 +1,6 @@
 from database.db import get_connection
+from database.account import get_account_info
+from market.market_data import get_live_price
 
 
 def create_position(symbol, quantity, price):
@@ -55,6 +57,7 @@ def create_position(symbol, quantity, price):
 
     print(f"{symbol} portfelə əlavə edildi.")
 
+
 def show_portfolio():
 
     conn = get_connection()
@@ -70,6 +73,8 @@ def show_portfolio():
     conn.close()
 
     return positions
+
+
 def calculate_position_value():
 
     conn = get_connection()
@@ -88,15 +93,34 @@ def calculate_position_value():
 
     for position in positions:
 
+        symbol = position[0]
         quantity = position[1]
-        average_price = position[2]
+
+        current_price = get_live_price(symbol)
+
+        if current_price is None:
+            continue
 
         total_value += (
             quantity *
-            average_price
+            current_price
         )
 
     return total_value
+
+
+def get_current_capital():
+
+    balance, mode = get_account_info()
+
+    portfolio_value = calculate_position_value()
+
+    return (
+        balance +
+        portfolio_value
+    )
+
+
 def get_portfolio_summary():
 
     conn = get_connection()
@@ -113,6 +137,7 @@ def get_portfolio_summary():
     conn.close()
 
     return positions
+
 
 def get_detailed_portfolio():
 
@@ -136,14 +161,23 @@ def get_detailed_portfolio():
         quantity = position[1]
         average_price = position[2]
 
-        value = quantity * average_price
+        current_price = get_live_price(symbol)
+
+        if current_price is None:
+            current_price = average_price
+
+        market_value = (
+            quantity *
+            current_price
+        )
 
         portfolio.append(
             (
                 symbol,
                 quantity,
                 average_price,
-                value
+                current_price,
+                market_value
             )
         )
 

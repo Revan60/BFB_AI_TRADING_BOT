@@ -1,28 +1,7 @@
 import time
 
-from market.market_data import (
-    get_price_history,
-    get_live_price
-)
-
-from market.watchlist import (
-    GLOBAL_WATCHLIST
-)
-
-from indicators.rsi import (
-    calculate_rsi
-)
-
-from indicators.ema import (
-    calculate_ema
-)
-
-from indicators.macd import (
-    calculate_macd
-)
-
-from indicators.decision_engine import (
-    make_decision
+from market.scanner import (
+    scan_market
 )
 
 from trading.auto_trade import (
@@ -43,14 +22,6 @@ from reports.daily_report import (
     generate_daily_report
 )
 
-from news.news_fetcher import (
-    get_news
-)
-
-from news.news_analyzer import (
-    get_news_signal
-)
-
 from logs.logger import (
     write_log
 )
@@ -59,7 +30,7 @@ from logs.logger import (
 def run_demo_loop():
 
     write_log(
-        "Demo Loop V4 başladıldı."
+        "Demo Loop V5 başladıldı."
     )
 
     initial_capital, trading_mode = (
@@ -72,73 +43,56 @@ def run_demo_loop():
 
         print("\n=== Yeni Analiz Dövrü ===\n")
 
-        for symbol in GLOBAL_WATCHLIST:
+        market_results = scan_market()
 
-            prices = get_price_history(
-                symbol
+        for symbol, data in market_results.items():
+
+            decision = data.get(
+                "decision",
+                "HOLD"
             )
 
-            if len(prices) < 10:
-
-                write_log(
-                    f"{symbol}: kifayət qədər məlumat yoxdur."
-                )
-
-                continue
-
-            current_price = get_live_price(
-                symbol
+            price = data.get(
+                "price",
+                0
             )
 
-            previous_price = prices[-2]
-
-            rsi = calculate_rsi(
-                prices
-            )
-
-            ema = calculate_ema(
-                prices
-            )
-
-            macd = calculate_macd(
-                prices
-            )
-
-            news_list = get_news()
-
-            news_signal = get_news_signal(
-                news_list
-            )
-
-            decision = make_decision(
-                rsi,
-                macd,
-                "ACTIVE",
-                news_signal
+            risk_status = data.get(
+                "risk_status",
+                "ACTIVE"
             )
 
             result = (
                 f"{symbol} | "
-                f"Price={current_price} | "
-                f"RSI={rsi} | "
-                f"EMA={ema} | "
-                f"MACD={macd} | "
-                f"News={news_signal} | "
+                f"Price={price} | "
+                f"Risk={risk_status} | "
                 f"Decision={decision}"
             )
 
+            if "rsi" in data:
+                result += f" | RSI={data['rsi']}"
+
+            if "macd" in data:
+                result += f" | MACD={data['macd']}"
+
             print(result)
 
-            write_log(
-                result
-            )
+            write_log(result)
 
-            trade_result = execute_trade(
-                decision,
-                symbol,
-                current_price,
-                previous_price
-            )
+            try:
+
+                trade_result = execute_trade(
+                    decision,
+                    symbol,
+                    price,
+                    price
+                )
+
+            except Exception as e:
+
+                trade_result = (
+                    f"Trade Error: {e}"
+                )
 
             print(
                 f"Trade Result: {trade_result}"
@@ -178,9 +132,7 @@ def run_demo_loop():
 
             print(report)
 
-            write_log(
-                report
-            )
+            write_log(report)
 
         print(
             "\n60 saniyə gözlənilir...\n"
