@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../models/risk_status.dart';
 import '../providers/app_provider.dart';
 
 class RiskScreen extends StatefulWidget {

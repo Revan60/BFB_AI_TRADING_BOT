@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../models/portfolio_position.dart';
-import '../models/dashboard_model.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 

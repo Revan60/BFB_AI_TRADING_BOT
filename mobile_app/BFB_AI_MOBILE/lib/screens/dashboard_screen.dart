@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../models/dashboard_model.dart';
 import '../providers/app_provider.dart';
 
 class DashboardScreen extends StatefulWidget {

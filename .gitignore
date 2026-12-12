@@ -9,3 +9,5 @@ __pycache__/
 .vscode/
 
 .idea/
+mobile_app/BFB_AI_MOBILE/build/
+mobile_app/BFB_AI_MOBILE/.dart_tool/
