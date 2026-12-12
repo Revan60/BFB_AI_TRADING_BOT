@@ -85,7 +85,7 @@ def get_all_bfb_stocks():
                     price_text.split()[0]
                 )
 
-            except:
+            except (ValueError, IndexError):
 
                 continue
 

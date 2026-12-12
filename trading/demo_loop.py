@@ -1,0 +1,112 @@
+import time
+from database.db import init_database, run_crash_recovery, backup_database, log_system_event
+from database.account import get_full_account_state
+from data.news_collector import fetch_bfb_news
+from intelligence.scanner import scan_market
+from trading.auto_trade import execute_trade
+from trading.portfolio import sync_positions_table, get_current_capital
+from trading.trade_history import get_trade_count, get_buy_count, get_sell_count
+from risk.risk_manager import check_risk_lock
+from reports.daily_report import generate_daily_report
+from logs.logger import write_log
+
+
+def run_demo_cycle():
+    """
+    Avtonom ticarət döngüsünün tək bir iterasiyasını icra edir (test və loop üçün).
+    """
+    fetch_bfb_news()
+    market_results = scan_market(use_live_bfb=True)
+
+    # Açıq mövqeləri real qiymətlərlə yenilə
+    sync_positions_table()
+
+    # Pik kapital və dinamik drawdown yoxlanışı
+    current_capital = get_current_capital()
+    is_locked = check_risk_lock(current_capital)
+
+    trade_summaries = []
+
+    for symbol, data in market_results.items():
+        decision = data.get("decision", "HOLD")
+        price = data.get("price", 0)
+        reason = data.get("reason", "")
+
+        log_line = (
+            f"{symbol} | Qiymət={price} AZN | Ssenari={data.get('best_scenario', 'N/A')} | "
+            f"R/R=1:{data.get('risk_reward_ratio', 0)} | Risk={'KİLİDLİ' if is_locked else 'AKTİV'} | "
+            f"Qərar={decision}"
+        )
+        print(log_line)
+        write_log(log_line)
+
+        try:
+            trade_result = execute_trade(
+                decision=decision,
+                symbol=symbol,
+                current_price=price,
+                previous_price=price,
+                reason=reason
+            )
+        except Exception as e:
+            trade_result = f"Ticarət Xətası: {e}"
+
+        print(f"Nəticə: {trade_result}")
+        write_log(f"{symbol} | {trade_result}")
+        trade_summaries.append({"symbol": symbol, "decision": decision, "result": trade_result})
+
+    return {
+        "capital": current_capital,
+        "risk_locked": is_locked,
+        "trades": trade_summaries
+    }
+
+
+def run_demo_loop(interval_seconds=60, max_cycles=None):
+    """
+    24/7 Fasiləsiz Avtonom Demo Ticarət Döngüsü.
+    Başlanğıcda bazanı hazırlayır və Crash Recovery mexanizmini işə salır.
+    """
+    init_database()
+    recovery = run_crash_recovery()
+    print(f"[SİSTEM BƏRPASI] {recovery['message']}")
+    write_log(f"Avtonom Demo Loop başladıldı. {recovery['message']}")
+    log_system_event("INFO", "DEMO_LOOP", "24/7 Avtonom döngü başladıldı.")
+
+    state = get_full_account_state()
+    initial_capital = state["balance"]
+    loop_counter = 0
+
+    while True:
+        print(f"\n=== Yeni Avtonom Analiz Dövrü (#{loop_counter + 1}) ===\n")
+        cycle_result = run_demo_cycle()
+        loop_counter += 1
+
+        # Hər 10 dövrdən bir hesabat və ehtiyat nüsxə (backup) çıxar
+        if loop_counter % 10 == 0:
+            current_capital = cycle_result["capital"]
+            total_trades = get_trade_count()
+            buy_count = get_buy_count()
+            sell_count = get_sell_count()
+
+            report = generate_daily_report(
+                initial_capital,
+                current_capital,
+                total_trades,
+                sell_count,
+                buy_count
+            )
+            print(report)
+            write_log(report)
+            backup_database()
+
+        if max_cycles is not None and loop_counter >= max_cycles:
+            print(f"\nDemo döngüsü {max_cycles} iterasiyadan sonra dayandırıldı.")
+            break
+
+        print(f"\n{interval_seconds} saniyə gözlənilir...\n")
+        time.sleep(interval_seconds)
+
+
+if __name__ == "__main__":
+    run_demo_loop()

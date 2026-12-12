@@ -9,10 +9,7 @@ limit = calculate_drawdown_limit(
     capital
 )
 
-status = get_risk_status(
-    1200,
-    limit
-)
+status = get_risk_status(1200)
 
 print(
     f"Risk Status: {status}"

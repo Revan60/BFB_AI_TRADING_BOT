@@ -87,7 +87,7 @@ def sell_stock(symbol, quantity, price):
             position_id
         ))
 
-    balance, mode = get_account_info()
+    balance, _mode = get_account_info()
 
     income = quantity * price
 

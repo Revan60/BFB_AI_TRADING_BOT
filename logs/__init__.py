@@ -1,0 +1,1 @@
+# Logs paketi — sistem jurnallaşması

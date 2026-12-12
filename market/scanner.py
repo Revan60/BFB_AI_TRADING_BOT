@@ -35,7 +35,7 @@ def scan_market():
     current_capital = get_current_capital()
 
     risk_status = get_risk_status(
-        current_capital=current_capital
+        current_total_capital=current_capital
     )
 
     for symbol in ALL_WATCHLIST:

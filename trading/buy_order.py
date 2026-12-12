@@ -39,7 +39,7 @@ from logs.logger import (
 
 def buy_stock(symbol, quantity, price):
 
-    balance, mode = get_account_info()
+    balance, _mode = get_account_info()
 
     portfolio_value = (
         calculate_position_value()
