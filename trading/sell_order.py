@@ -13,6 +13,16 @@ from logs.logger import (
     write_log
 )
 
+from risk.stop_loss import calculate_stop_loss
+from risk.take_profit import calculate_take_profit
+
+from trading.order_manager import (
+    calculate_leg_commission,
+    calculate_round_trip_commission,
+    calculate_risk_reward,
+    calculate_net_rr,
+)
+
 
 def sell_stock(symbol, quantity, price):
 
@@ -60,9 +70,24 @@ def sell_stock(symbol, quantity, price):
 
         return False
 
-    pnl = (
+    # Beynəlxalq komissiya (Mərhələ 10): satış ayağı + əvvəlki alış ayağı = round-trip
+    exit_commission = calculate_leg_commission(quantity * price)
+    entry_commission = calculate_leg_commission(quantity * average_price)
+    round_trip_commission = round(exit_commission + entry_commission, 4)
+
+    pnl_gross = (
         price - average_price
     ) * quantity
+    pnl = pnl_gross - round_trip_commission
+
+    # Alış anındakı SL/TP-dən Net R:R (satış qiyməti ilə deyil — qərar anı dəyəri)
+    sl_price = calculate_stop_loss(average_price)
+    tp_price = calculate_take_profit(average_price)
+    gross_rr = calculate_risk_reward(average_price, sl_price, tp_price)
+    net_rr = calculate_net_rr(
+        average_price, sl_price, tp_price,
+        quantity=quantity, round_trip_commission=round_trip_commission,
+    )
 
     remaining_quantity = (
         current_quantity -
@@ -89,7 +114,8 @@ def sell_stock(symbol, quantity, price):
 
     balance, _mode = get_account_info()
 
-    income = quantity * price
+    # Satış ayağı komissiyası çıxılır; alış ayağı artıq alışda çıxılıb
+    income = quantity * price - exit_commission
 
     new_balance = (
         balance + income
@@ -101,6 +127,9 @@ def sell_stock(symbol, quantity, price):
     WHERE id = 1
     """, (new_balance,))
 
+    # trades.commission: satış ayağı komissiyası (BUY-da alış ayağı ayrıca saxlanılıb və çıxılıb;
+    # SUM(trades.commission) = real ödənilmiş ümumi komissiya — cüt sayılma yoxdur. PnL isə
+    # round-trip üzərindən hesablanır, yəni hər iki ayaq düşülmüş vəziyyətdədir.)
     cursor.execute("""
     INSERT INTO trades
     (
@@ -108,16 +137,22 @@ def sell_stock(symbol, quantity, price):
         trade_type,
         quantity,
         price,
-        pnl
+        pnl,
+        commission,
+        gross_rr,
+        net_rr
     )
     VALUES
-    (?, ?, ?, ?, ?)
+    (?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         symbol,
         "SELL",
         quantity,
         price,
-        pnl
+        pnl,
+        exit_commission,
+        gross_rr,
+        net_rr
     ))
 
     conn.commit()
@@ -134,6 +169,9 @@ def sell_stock(symbol, quantity, price):
         f"SELL {symbol} "
         f"{quantity} lot "
         f"{price} AZN | "
+        f"Komissiya={exit_commission:.4f} | "
+        f"RoundTrip={round_trip_commission:.4f} | "
+        f"NetRR={net_rr:.2f} | "
         f"PnL={pnl:.2f}"
     )
 
@@ -144,6 +182,12 @@ def sell_stock(symbol, quantity, price):
 Səhm: {symbol}
 Miqdar: {quantity}
 Qiymət: {price} AZN
+
+Komissiya: {exit_commission:.4f} AZN
+Round-Trip Komissiya: {round_trip_commission:.4f} AZN
+
+Gross R:R: {gross_rr:.2f}
+Net R:R: {net_rr:.2f}
 
 PnL:
 {pnl:.2f} AZN

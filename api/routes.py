@@ -21,7 +21,11 @@ from reports.performance import (
 )
 from risk.emergency_stop import execute_emergency_stop, release_emergency_lock
 from risk.risk_manager import calculate_drawdown_limit, get_risk_status
-from trading.order_manager import get_pending_orders
+from trading.order_manager import (
+    get_pending_orders,
+    get_commission_params,
+    calculate_position_rr_metrics,
+)
 from trading.portfolio import calculate_position_value, get_detailed_portfolio
 
 router = APIRouter(dependencies=[Depends(verify_api_token)])
@@ -31,6 +35,9 @@ class RiskSettingsUpdate(BaseModel):
     risk_percent: Optional[float] = Field(None, ge=0.1, le=100.0, description="Risk faizi (%) 2/3/5/7/10")
     max_drawdown: Optional[float] = Field(None, ge=0.01, le=0.25, description="Maksimum drawdown (0.02–0.10 tövsiyə)")
     max_position_size: Optional[float] = Field(None, gt=0, le=1000.0, description="Bir səhmə maksimum yatırım (AZN)")
+    commission_rate: Optional[float] = Field(None, ge=0.0, le=0.1, description="Komissiya dərəcəsi (0.003 = 0.3%)")
+    min_commission_fee: Optional[float] = Field(None, ge=0.0, description="Minimum komissiya haqqı (AZN, hər ayaq)")
+    min_net_rr: Optional[float] = Field(None, ge=0.0, description="Minimum Net R:R (>= 2.0 tövsiyə)")
     telegram_notifications: Optional[bool] = None
 
 
@@ -64,6 +71,34 @@ def get_dashboard():
 
     positions = get_detailed_portfolio()
 
+    # Komissiya parametrləri + ümumi ödənilmiş komissiya (Mərhələ 10)
+    commission_params = get_commission_params()
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COALESCE(SUM(commission), 0) FROM trades")
+    total_commission_row = cursor.fetchone()
+    conn.close()
+    total_commission = round(total_commission_row[0], 4) if total_commission_row else 0.0
+
+    def _position_payload(p):
+        metrics = calculate_position_rr_metrics(p[2], p[3], p[1])
+        return {
+            "symbol": p[0],
+            "quantity": p[1],
+            "average_price": round(p[2], 4) if p[2] is not None else 0,
+            "current_price": round(p[3], 4) if p[3] is not None else 0,
+            "market_value": round(p[4], 2) if p[4] is not None else 0,
+            "unrealized_pnl": round(p[5], 2) if p[5] is not None else 0,
+            "stop_loss": metrics["stop_loss"],
+            "take_profit": metrics["take_profit"],
+            "commission": metrics["entry_commission"],
+            "entry_commission": metrics["entry_commission"],
+            "exit_commission": metrics["exit_commission"],
+            "round_trip_commission": metrics["round_trip_commission"],
+            "gross_rr": metrics["gross_rr"],
+            "net_rr": metrics["net_rr"],
+        }
+
     return {
         "project_name": PROJECT_NAME,
         "version": VERSION,
@@ -83,18 +118,12 @@ def get_dashboard():
         "max_drawdown": settings["max_drawdown"],
         "risk_percent": settings["risk_percent"],
         "max_position_size": settings["max_position_size"],
+        "commission_rate": commission_params["commission_rate"],
+        "min_commission_fee": commission_params["min_commission_fee"],
+        "min_net_rr": commission_params["min_net_rr"],
+        "total_commission": total_commission,
         "open_positions_count": len(positions),
-        "positions": [
-            {
-                "symbol": p[0],
-                "quantity": p[1],
-                "average_price": round(p[2], 4) if p[2] is not None else 0,
-                "current_price": round(p[3], 4) if p[3] is not None else 0,
-                "market_value": round(p[4], 2) if p[4] is not None else 0,
-                "unrealized_pnl": round(p[5], 2) if p[5] is not None else 0,
-            }
-            for p in positions
-        ],
+        "positions": [_position_payload(p) for p in positions],
     }
 
 
@@ -236,14 +265,23 @@ def get_trades(limit: int = Query(50, ge=1, le=500), symbol: Optional[str] = Que
     """İcra edilmiş əməliyyatlar (trades cədvəli), ən yenidən köhnəyə."""
     conn = get_connection()
     cursor = conn.cursor()
+    # gross_rr/net_rr köhnə bazada olmaya bilər — sütunları yoxlayıb uyğun sorğu qururuq
+    cursor.execute("PRAGMA table_info(trades)")
+    trade_cols = [c[1] for c in cursor.fetchall()]
+    rr_select = (
+        "gross_rr, net_rr" if ("gross_rr" in trade_cols and "net_rr" in trade_cols)
+        else "0 AS gross_rr, 0 AS net_rr"
+    )
     if symbol:
-        cursor.execute("""
-            SELECT id, symbol, trade_type, quantity, price, pnl, commission, trade_time
+        cursor.execute(f"""
+            SELECT id, symbol, trade_type, quantity, price, pnl, commission, trade_time,
+                   {rr_select}
             FROM trades WHERE symbol = ? ORDER BY trade_time DESC, id DESC LIMIT ?
         """, (symbol.upper(), limit))
     else:
-        cursor.execute("""
-            SELECT id, symbol, trade_type, quantity, price, pnl, commission, trade_time
+        cursor.execute(f"""
+            SELECT id, symbol, trade_type, quantity, price, pnl, commission, trade_time,
+                   {rr_select}
             FROM trades ORDER BY trade_time DESC, id DESC LIMIT ?
         """, (limit,))
     rows = cursor.fetchall()
@@ -260,6 +298,8 @@ def get_trades(limit: int = Query(50, ge=1, le=500), symbol: Optional[str] = Que
                 "pnl": round(r[5], 2) if r[5] is not None else 0,
                 "commission": round(r[6], 4) if r[6] is not None else 0,
                 "trade_time": r[7],
+                "gross_rr": round(r[8], 4) if len(r) > 8 and r[8] is not None else 0,
+                "net_rr": round(r[9], 4) if len(r) > 9 and r[9] is not None else 0,
             }
             for r in rows
         ],
@@ -273,15 +313,28 @@ def get_orders(status: Optional[str] = Query(None, description="PENDING/FILLED/C
     if status:
         conn = get_connection()
         cursor = conn.cursor()
-        cursor.execute("""
-            SELECT id, symbol, order_type, quantity, price, status, reason, created_at, updated_at
+        cursor.execute("PRAGMA table_info(orders)")
+        order_cols = [c[1] for c in cursor.fetchall()]
+        rr_select = (
+            "commission, gross_rr, net_rr"
+            if all(c in order_cols for c in ("commission", "gross_rr", "net_rr"))
+            else "0 AS commission, 0 AS gross_rr, 0 AS net_rr"
+        )
+        cursor.execute(f"""
+            SELECT id, symbol, order_type, quantity, price, status, reason, created_at, updated_at,
+                   {rr_select}
             FROM orders WHERE status = ? ORDER BY created_at DESC, id DESC LIMIT ?
         """, (status.upper(), limit))
         rows = cursor.fetchall()
         conn.close()
     else:
         raw = get_pending_orders()
-        rows = [(r[0], r[1], r[2], r[3], r[4], "PENDING", None, r[5], None) for r in raw]
+        # raw: id, symbol, order_type, quantity, price, created_at, commission, gross_rr, net_rr
+        rows = [
+            (r[0], r[1], r[2], r[3], r[4], "PENDING", None, r[5], None,
+             r[6] if len(r) > 6 else 0, r[7] if len(r) > 7 else 0, r[8] if len(r) > 8 else 0)
+            for r in raw
+        ]
 
     return {
         "count": len(rows),
@@ -296,6 +349,9 @@ def get_orders(status: Optional[str] = Query(None, description="PENDING/FILLED/C
                 "reason": r[6],
                 "created_at": r[7],
                 "updated_at": r[8],
+                "commission": round(r[9], 4) if len(r) > 9 and r[9] is not None else 0,
+                "gross_rr": round(r[10], 4) if len(r) > 10 and r[10] is not None else 0,
+                "net_rr": round(r[11], 4) if len(r) > 11 and r[11] is not None else 0,
             }
             for r in rows
         ],
@@ -328,6 +384,14 @@ def get_risk():
     events = cursor.fetchall()
     conn.close()
 
+    commission_params = get_commission_params()
+    conn2 = get_connection()
+    cursor2 = conn2.cursor()
+    cursor2.execute("SELECT COALESCE(SUM(commission), 0) FROM trades")
+    tc_row = cursor2.fetchone()
+    conn2.close()
+    total_commission_risk = round(tc_row[0], 4) if tc_row else 0.0
+
     return {
         "risk_status": status,
         "risk_locked": state["risk_locked"],
@@ -338,6 +402,10 @@ def get_risk():
         "max_drawdown": settings["max_drawdown"],
         "risk_percent": settings["risk_percent"],
         "max_position_size": settings["max_position_size"],
+        "commission_rate": commission_params["commission_rate"],
+        "min_commission_fee": commission_params["min_commission_fee"],
+        "min_net_rr": commission_params["min_net_rr"],
+        "total_commission": total_commission_risk,
         "recent_events": [
             {
                 "event_type": e[0],
@@ -368,6 +436,9 @@ def update_current_settings(payload: RiskSettingsUpdate):
         risk_percent=payload.risk_percent,
         max_drawdown=payload.max_drawdown,
         max_position_size=payload.max_position_size,
+        commission_rate=payload.commission_rate,
+        min_commission_fee=payload.min_commission_fee,
+        min_net_rr=payload.min_net_rr,
         telegram_notifications=payload.telegram_notifications,
     )
     return {

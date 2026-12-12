@@ -32,6 +32,13 @@ from risk.risk_manager import (
     check_risk_lock
 )
 
+from trading.order_manager import (
+    calculate_leg_commission,
+    calculate_round_trip_commission,
+    calculate_risk_reward,
+    calculate_net_rr,
+)
+
 from logs.logger import (
     write_log
 )
@@ -72,7 +79,10 @@ def buy_stock(symbol, quantity, price):
 
     total_cost = quantity * price
 
-    if balance < total_cost:
+    # Beynəlxalq komissiya (Mərhələ 10): alış ayağı = max(total * rate, min_fee)
+    commission = calculate_leg_commission(total_cost)
+
+    if balance < total_cost + commission:
 
         write_log(
             f"BUY FAILED - {symbol} - Insufficient Balance"
@@ -89,7 +99,25 @@ def buy_stock(symbol, quantity, price):
         return False
 
     new_balance = (
-        balance - total_cost
+        balance - total_cost - commission
+    )
+
+    stop_loss = calculate_stop_loss(
+        price
+    )
+
+    take_profit = calculate_take_profit(
+        price
+    )
+
+    # Round-trip komissiya və Net R:R (Mərhələ 10) — alış anında hesablanır və saxlanılır
+    round_trip_commission = calculate_round_trip_commission(
+        total_cost, take_profit * quantity
+    )
+    gross_rr = calculate_risk_reward(price, stop_loss, take_profit)
+    net_rr = calculate_net_rr(
+        price, stop_loss, take_profit,
+        quantity=quantity, round_trip_commission=round_trip_commission,
     )
 
     update_balance(
@@ -113,16 +141,22 @@ def buy_stock(symbol, quantity, price):
             symbol,
             trade_type,
             quantity,
-            price
+            price,
+            commission,
+            gross_rr,
+            net_rr
         )
         VALUES
-        (?, ?, ?, ?)
+        (?, ?, ?, ?, ?, ?, ?)
         """,
         (
             symbol,
             "BUY",
             quantity,
-            price
+            price,
+            commission,
+            gross_rr,
+            net_rr
         )
     )
 
@@ -136,18 +170,12 @@ def buy_stock(symbol, quantity, price):
         price
     )
 
-    stop_loss = calculate_stop_loss(
-        price
-    )
-
-    take_profit = calculate_take_profit(
-        price
-    )
-
     write_log(
         f"BUY {symbol} "
         f"{quantity} lot "
-        f"{price} AZN"
+        f"{price} AZN | "
+        f"Komissiya={commission:.4f} | "
+        f"NetRR={net_rr:.2f}"
     )
 
     send_telegram_message(
@@ -160,6 +188,12 @@ Qiymət: {price} AZN
 
 Stop Loss: {stop_loss} AZN
 Take Profit: {take_profit} AZN
+
+Komissiya: {commission:.4f} AZN
+Round-Trip Komissiya: {round_trip_commission:.4f} AZN
+
+Gross R:R: {gross_rr:.2f}
+Net R:R: {net_rr:.2f}
 
 Yeni Balans:
 {new_balance:.2f} AZN

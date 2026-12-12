@@ -8,6 +8,10 @@ class RiskStatus {
   final double maxDrawdown;
   final double riskPercent;
   final double maxPositionSize;
+  final double commissionRate;
+  final double minCommissionFee;
+  final double minNetRr;
+  final double totalCommission;
   final List<Map<String, dynamic>> recentEvents;
 
   RiskStatus({
@@ -20,6 +24,10 @@ class RiskStatus {
     required this.maxDrawdown,
     required this.riskPercent,
     required this.maxPositionSize,
+    this.commissionRate = 0.003,
+    this.minCommissionFee = 1.0,
+    this.minNetRr = 2.0,
+    this.totalCommission = 0,
     required this.recentEvents,
   });
 
@@ -34,6 +42,10 @@ class RiskStatus {
       maxDrawdown: (json['max_drawdown'] ?? 0.05).toDouble(),
       riskPercent: (json['risk_percent'] ?? 5).toDouble(),
       maxPositionSize: (json['max_position_size'] ?? 100).toDouble(),
+      commissionRate: (json['commission_rate'] ?? 0.003).toDouble(),
+      minCommissionFee: (json['min_commission_fee'] ?? 1.0).toDouble(),
+      minNetRr: (json['min_net_rr'] ?? 2.0).toDouble(),
+      totalCommission: (json['total_commission'] ?? 0).toDouble(),
       recentEvents: (json['recent_events'] as List?)
           ?.map((e) => Map<String, dynamic>.from(e))
           .toList() ?? [],

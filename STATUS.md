@@ -27,10 +27,12 @@
 - [x] **Mərhələ 9 — BFB AI Mobile (Flutter)**
 - [~] **Mərhələ 10 — 48 Saatlıq Demo Sınağı** (Hazırlanma — plan hazır, hələ başlanılmayıb)
   - **Plan Faylı:** `tests/demo_test_plan.md` yaradıldı.
-  - **Hazırlıq:** Baza (1 000 AZN, HWM=1 000, risk_locked=false), FastAPI (`api/server.py`), WebSocket (`api/websocket.py`, hər 5 san.), Mobil (`mobile_app/BFB_AI_MOBILE/lib/services/api_service.dart`, `10.0.2.2:8000`) yoxlanılaçaq.
+  - **Hazırlıq:** Baza (1 000 AZN, HWM=1 000, risk_locked=false), FastAPI (`api/server.py`), WebSocket (`api/websocket.py`, hər 5 san.), Mobil (`mobile_app/BFB_AI_MOBILE/lib/services/api_service.dart`, `127.0.0.1:8000` Termux / `10.0.2.2:8000` emulator ehtiyatı) yoxlanılaçaq.
+  - **Komissiya + Net R:R Yoxlanışı (yeni):** Beynəlxalq round-trip komissiya (dərəcə 0.3%, hər ayaqda minimum 1.0 AZN — `config.py` / `settings` cədvəli ilə dəyişilə bilər) və komissiyadan sonra **Minimum Net R:R ≥ 2.0** filtri (`trading/order_manager.py`, `risk/risk_manager.py:advanced_risk_check`, `trading/auto_trade.py`) işə salındı; `commission`/`gross_rr`/`net_rr` dəyərləri `trades` və `orders` cədvəllərində saxlanılır, Telegram bildirişlərində, FastAPI `/dashboard`, `/trades`, `/orders`, `/risk` cavablarında və WebSocket (`/ws/live`) payload-larında göstərilir. 1 000 AZN kapital, bir səhmə ≤100 AZN, 0x leverage və dinamik 5% HWM risk kilidi (≤950 AZN alış bloklanır) dəyişməz qorunur.
+  - **Termux 48 Saatlıq İcra:** Eyni Android telefonunda iki proses: `python main.py --loop` (avtonom döngü) + `api/server.py` (FastAPI/Uvicorn, `127.0.0.1:8000`); mobil tətbiq varsayılan olaraq Termux `127.0.0.1:8000`-ə qoşulur (`10.0.2.2:8000` yalnız Android emulator ehtiyatı kimi saxlanılır).
   - **İcra:** `python main.py --loop` (48 saat fasiləsiz), hər saatda `/dashboard` yoxlanılır, risk kilidi simulyasiyası, crash recovery testi.
-  - **Uğur Kriteriyası:** Kapital ≥ 950 AZN (dd < 5%), unhandled exception yox, decisions Azərbaycan dilində, kilid zamanı alış bloklanır.
-  - **Başlanğıc Növbəti Addım:** Bazada 1 000 AZN ilkin vəziyyəti təsdiqləyib `python main.py --loop`-i başlatmaq.
+  - **Uğur Kriteriyası:** Kapital ≥ 950 AZN (dd < 5%), unhandled exception yox, decisions Azərbaycan dilində, kilid zamanı alış bloklanır, Net R:R < 2.0 olduqda alış bloklanır və komissiya dəyəri hər əməliyyatda qeyd olunur.
+  - **Başlanğıc Növbəti Addım:** Bazada 1 000 AZN ilkin vəziyyəti təsdiqləyib Termux-da `python main.py --loop` + `api/server.py`-ni başlatmaq.
 
 - [ ] **Mərhələ 11 — Broker İnteqrasiyası və Real Ticarət**
 

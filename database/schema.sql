@@ -21,6 +21,9 @@ CREATE TABLE IF NOT EXISTS settings (
     risk_percent REAL DEFAULT 5.0,
     max_drawdown REAL DEFAULT 0.05,
     max_position_size REAL DEFAULT 100.0,
+    commission_rate REAL DEFAULT 0.003,
+    min_commission_fee REAL DEFAULT 1.0,
+    min_net_rr REAL DEFAULT 2.0,
     telegram_notifications INTEGER DEFAULT 1,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -56,6 +59,9 @@ CREATE TABLE IF NOT EXISTS orders (
     quantity REAL NOT NULL,
     price REAL NOT NULL,
     status TEXT NOT NULL DEFAULT 'PENDING', -- 'PENDING', 'FILLED', 'CANCELLED', 'FAILED', 'RECOVERED_CANCELLED'
+    commission REAL DEFAULT 0,                -- Tək ayaq komissiyası (alış/satış) AZN
+    gross_rr REAL DEFAULT 0,                  -- Komissiyasız (gross) Risk/Gəlir nisbəti
+    net_rr REAL DEFAULT 0,                    -- Round-trip komissiyadan sonra Net R:R
     reason TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -69,7 +75,9 @@ CREATE TABLE IF NOT EXISTS trades (
     quantity REAL NOT NULL,
     price REAL NOT NULL,
     pnl REAL DEFAULT 0,
-    commission REAL DEFAULT 0,
+    commission REAL DEFAULT 0,                -- Ayaq komissiyası (AZN): BUY=alış, SELL=satış ayağı; SUM()=ümumi ödənilmiş komissiya
+    gross_rr REAL DEFAULT 0,                  -- Komissiyasız (gross) Risk/Gəlir nisbəti
+    net_rr REAL DEFAULT 0,                    -- Komissiyadan sonra Net R:R (alış qərarı anında hesablanmış dəyər)
     trade_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

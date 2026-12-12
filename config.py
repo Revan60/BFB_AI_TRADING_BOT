@@ -34,6 +34,14 @@ DEFAULT_STOP_LOSS = 5.0
 
 DEFAULT_TAKE_PROFIT = 20.0
 
+# Beynəlxalq komissiya və Net R:R filtri (Mərhələ 10)
+# Komissiya hər ayağa (alış + satış) ayrıca tətbiq olunur:
+#   leg = max(amount * COMMISSION_RATE, MIN_COMMISSION_FEE)
+# Round-trip komissiya = alış ayağı + satış ayağı.
+COMMISSION_RATE = 0.003  # 0.3% — beynəlxalq broker komissiya dərəcəsi (config ilə dəyişilə bilər)
+MIN_COMMISSION_FEE = 1.0  # AZN — hər əməliyyat ayağı üçün minimum komissiya haqqı
+MIN_NET_RR = 2.0  # Komissiyadan sonra minimum Net R:R (>= 2.0; Net R:R < 2.0 olduqda alış bloklanır)
+
 # Market Safety
 MAX_PRICE_CHANGE_PERCENT = 25.0
 

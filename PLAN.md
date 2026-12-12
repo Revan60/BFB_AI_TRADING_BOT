@@ -144,5 +144,5 @@ Mərhələ 6 — Avtonom Demo Loop və Auto Trade: 24/7 fasiləsiz skan, simulya
 Mərhələ 7 — Daily Report və Telegram İnteqrasiyası: Gündəlik hesabat generatoru və Telegram bildirişləri.
 Mərhələ 8 — FastAPI Backend: Mobil tətbiq üçün REST API və WebSocket serveri.
 Mərhələ 9 — BFB AI Mobile (Flutter Android): Dashboard, Portfel, Analitika, Risk idarəetməsi və APK çıxarışı.
-Mərhələ 10 — 48 Saatlıq Demo Sınağı: Fasiləsiz real-vaxt simulyasiya və yekun qiymətləndirmə hesabatı.
+Mərhələ 10 — 48 Saatlıq Demo Sınağı: Fasiləsiz real-vaxt simulyasiya və yekun qiymətləndirmə hesabatı. İcra Termux-da eyni telefonda: `python main.py --loop` + `api/server.py` (127.0.0.1:8000); komissiya (round-trip, dərəcə + minimum haqq) və komissiyadan sonra Minimum Net R:R ≥ 2.0 filtri yoxlanılır.
 Mərhələ 11 — Broker İnteqrasiyası və Real Ticarət: Təhlükəsizlik yoxlanışı, istifadəçi təsdiqi və kiçik məbləğlə real bazara keçid.

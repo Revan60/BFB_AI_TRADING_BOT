@@ -54,12 +54,32 @@ def init_database():
         cursor.execute("ALTER TABLE settings ADD COLUMN telegram_notifications INTEGER DEFAULT 1")
     if "updated_at" not in set_cols:
         cursor.execute("ALTER TABLE settings ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+    if "commission_rate" not in set_cols:
+        cursor.execute("ALTER TABLE settings ADD COLUMN commission_rate REAL DEFAULT 0.003")
+    if "min_commission_fee" not in set_cols:
+        cursor.execute("ALTER TABLE settings ADD COLUMN min_commission_fee REAL DEFAULT 1.0")
+    if "min_net_rr" not in set_cols:
+        cursor.execute("ALTER TABLE settings ADD COLUMN min_net_rr REAL DEFAULT 2.0")
+
+    # orders miqrasiyası (komissiya + Net R:R)
+    cursor.execute("PRAGMA table_info(orders)")
+    ord_cols = [c[1] for c in cursor.fetchall()]
+    if "commission" not in ord_cols:
+        cursor.execute("ALTER TABLE orders ADD COLUMN commission REAL DEFAULT 0")
+    if "gross_rr" not in ord_cols:
+        cursor.execute("ALTER TABLE orders ADD COLUMN gross_rr REAL DEFAULT 0")
+    if "net_rr" not in ord_cols:
+        cursor.execute("ALTER TABLE orders ADD COLUMN net_rr REAL DEFAULT 0")
 
     # trades miqrasiyası
     cursor.execute("PRAGMA table_info(trades)")
     tr_cols = [c[1] for c in cursor.fetchall()]
     if "commission" not in tr_cols:
         cursor.execute("ALTER TABLE trades ADD COLUMN commission REAL DEFAULT 0")
+    if "gross_rr" not in tr_cols:
+        cursor.execute("ALTER TABLE trades ADD COLUMN gross_rr REAL DEFAULT 0")
+    if "net_rr" not in tr_cols:
+        cursor.execute("ALTER TABLE trades ADD COLUMN net_rr REAL DEFAULT 0")
 
     # İlkin sətirlər
     cursor.execute("""

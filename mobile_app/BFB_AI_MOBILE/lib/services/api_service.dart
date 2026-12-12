@@ -7,11 +7,54 @@ import '../models/dashboard_model.dart';
 import '../models/portfolio_position.dart';
 import '../models/risk_status.dart';
 
+/// API ünvanları — Termux rejimi (əsas) və Android emulator rejimi (alternativ).
+///
+/// Əsas ssenari (Mərhələ 10, 48 saatlıq demo): bot və FastAPI eyni Android
+/// telefonunda Termux-da işləyir (`python main.py --loop` + `api/server.py`),
+/// ona görə varsayılan ünvan `127.0.0.1:8000`-dir:
+///   flutter run --dart-define=BFB_API_BASE_URL=http://127.0.0.1:8000
+/// və ya
+///   flutter run --dart-define=BFB_API_BASE_URL=http://10.0.2.2:8000
+///   (Android emulator, host kompüterdə `python -m api.server` / uvicorn)
+const String _envBaseUrl = String.fromEnvironment(
+  'BFB_API_BASE_URL',
+  defaultValue: 'http://127.0.0.1:8000',
+);
+
+/// Android emulator-da host kompüterin localhost-u (10.0.2.2).
+/// Termux rejimində istifadə olunmur; yalnız emulator üçün ehtiyat variantı kimi saxlanılır.
+const String emulatorBaseUrl = 'http://10.0.2.2:8000';
+
+/// Termux (eyni telefon, localhost) ünvanı — varsayılan rejim.
+const String termuxBaseUrl = 'http://127.0.0.1:8000';
+
+String _wsFromHttp(String httpUrl) {
+  if (httpUrl.startsWith('https://')) {
+    return 'wss://${httpUrl.substring(8)}';
+  }
+  if (httpUrl.startsWith('http://')) {
+    return 'ws://${httpUrl.substring(7)}';
+  }
+  return httpUrl;
+}
+
 class ApiService extends ChangeNotifier {
   final String baseUrl;
   final String wsUrl;
 
-  ApiService({this.baseUrl = 'http://10.0.2.2:8000', this.wsUrl = 'ws://10.0.2.2:8000'});
+  ApiService({
+    String? baseUrl,
+    String? wsUrl,
+  })  : baseUrl = baseUrl ?? _envBaseUrl,
+        wsUrl = wsUrl ?? _wsFromHttp(baseUrl ?? _envBaseUrl);
+
+  /// Android emulator üçün fabrik (10.0.2.2:8000).
+  factory ApiService.emulator() =>
+      ApiService(baseUrl: emulatorBaseUrl, wsUrl: _wsFromHttp(emulatorBaseUrl));
+
+  /// Termux (eyni telefon) üçün fabrik (127.0.0.1:8000) — varsayılan.
+  factory ApiService.termux() =>
+      ApiService(baseUrl: termuxBaseUrl, wsUrl: _wsFromHttp(termuxBaseUrl));
 
   WebSocketChannel? _channel;
   StreamSubscription? _subscription;
@@ -86,6 +129,10 @@ class ApiService extends ChangeNotifier {
         maxDrawdown: (data['max_drawdown'] ?? 0.05).toDouble(),
         riskPercent: (data['risk_percent'] ?? 5).toDouble(),
         maxPositionSize: (data['max_position_size'] ?? 100).toDouble(),
+        commissionRate: (data['commission_rate'] ?? 0.003).toDouble(),
+        minCommissionFee: (data['min_commission_fee'] ?? 1.0).toDouble(),
+        minNetRr: (data['min_net_rr'] ?? 2.0).toDouble(),
+        totalCommission: (data['total_commission'] ?? 0).toDouble(),
         openPositionsCount: data['open_positions_count'] ?? 0,
         positions: (data['positions'] as List?)
             ?.map((p) => PortfolioPosition.fromJson(Map<String, dynamic>.from(p)))

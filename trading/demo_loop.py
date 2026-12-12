@@ -32,9 +32,32 @@ def run_demo_cycle():
         price = data.get("price", 0)
         reason = data.get("reason", "")
 
+        # Net R:R (Mərhələ 10): SL/TP-dən gross + round-trip komissiyalı net dəyər.
+        # Qərar məntiqi (ai_engine gross R/R) dəyişməyib; icra filtri auto_trade-dadır.
+        try:
+            from risk.stop_loss import calculate_stop_loss
+            from risk.take_profit import calculate_take_profit
+            from trading.order_manager import (
+                calculate_net_rr,
+                calculate_round_trip_commission,
+                calculate_risk_reward,
+            )
+
+            _sl = calculate_stop_loss(price)
+            _tp = calculate_take_profit(price)
+            _gross_rr = calculate_risk_reward(price, _sl, _tp)
+            _rt = calculate_round_trip_commission(price, _tp)
+            _net_rr = calculate_net_rr(price, _sl, _tp, round_trip_commission=_rt)
+            rr_text = (
+                f"GrossR/R=1:{_gross_rr:.2f} | NetRR={_net_rr:.2f} | "
+                f"RTKom={_rt:.4f}"
+            )
+        except Exception:
+            rr_text = f"R/R=1:{data.get('risk_reward_ratio', 0)}"
+
         log_line = (
             f"{symbol} | Qiymət={price} AZN | Ssenari={data.get('best_scenario', 'N/A')} | "
-            f"R/R=1:{data.get('risk_reward_ratio', 0)} | Risk={'KİLİDLİ' if is_locked else 'AKTİV'} | "
+            f"{rr_text} | Risk={'KİLİDLİ' if is_locked else 'AKTİV'} | "
             f"Qərar={decision}"
         )
         print(log_line)
