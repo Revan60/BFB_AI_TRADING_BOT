@@ -8,7 +8,9 @@ import '../models/risk_status.dart';
 class AppProvider extends ChangeNotifier {
   final String baseUrl;
 
-  AppProvider({this.baseUrl = 'http://10.0.2.2:8000'});
+  AppProvider({
+    this.baseUrl = 'http://127.0.0.1:8000/api',
+  });
 
   // ---- State ----
   DashboardModel? _dashboard;
@@ -16,7 +18,7 @@ class AppProvider extends ChangeNotifier {
   RiskStatus? _riskStatus;
   bool _isLoading = false;
   String? _error;
-  String _token = '';
+  String _token = 'bfb-ai-secret-token-2026';
 
   DashboardModel? get dashboard => _dashboard;
   List<PortfolioPosition> get positions => _positions;
@@ -31,9 +33,14 @@ class AppProvider extends ChangeNotifier {
   }
 
   Map<String, String> get _headers => {
-    'Content-Type': 'application/json',
-    if (_token.isNotEmpty) 'Authorization': 'Bearer $_token',
-  };
+        'Content-Type': 'application/json',
+        if (_token.isNotEmpty) 'x-api-token': _token,
+      };
+
+  void _setLoading(bool value) {
+    _isLoading = value;
+    notifyListeners();
+  }
 
   Future<void> fetchDashboard() async {
     _setLoading(true);
@@ -184,15 +191,5 @@ class AppProvider extends ChangeNotifier {
     } finally {
       _setLoading(false);
     }
-  }
-
-  void _setLoading(bool value) {
-    _isLoading = value;
-    notifyListeners();
-  }
-
-  void clearError() {
-    _error = null;
-    notifyListeners();
   }
 }
