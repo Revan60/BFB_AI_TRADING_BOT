@@ -9,7 +9,7 @@ class AppProvider extends ChangeNotifier {
   final String baseUrl;
 
   AppProvider({
-    this.baseUrl = 'http://127.0.0.1:8000/api',
+    this.baseUrl = 'http://74.225.26.56:8000/api',
   });
 
   // ---- State ----
@@ -18,7 +18,7 @@ class AppProvider extends ChangeNotifier {
   RiskStatus? _riskStatus;
   bool _isLoading = false;
   String? _error;
-  String _token = 'bfb-ai-secret-token-2026';
+  String _token = 'bfb_live_9xK4mP7vR2wQ8zL5nT3yH6jB1c';
 
   DashboardModel? get dashboard => _dashboard;
   List<PortfolioPosition> get positions => _positions;
