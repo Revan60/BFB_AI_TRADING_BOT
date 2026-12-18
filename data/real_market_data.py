@@ -1,6 +1,7 @@
 import requests
 from bs4 import BeautifulSoup
 from database.db import get_connection, log_system_event
+from datetime import datetime
 
 BFB_URL = "https://www.bfb.az/en/market-watch"
 
@@ -43,16 +44,16 @@ def fetch_bfb_prices():
 
             stocks.append({"ticker": ticker, "price": price})
 
-            # Bazaya (market_data cədvəlinə) qeyd et
+            # Bazaya (market_data cədvəlinə) qeyd et — mənbə dəyişdirmək üçün 'source' qeydi
             cursor.execute("""
-                INSERT INTO market_data (symbol, price)
-                VALUES (?, ?)
+                INSERT INTO market_data (symbol, price, source)
+                VALUES (?, ?, 'BFB')
             """, (ticker, price))
 
         conn.commit()
         conn.close()
         
-        log_system_event("INFO", "DATA_COLLECTOR", f"BFB-dən {len(stocks)} səhm qiyməti yeniləndi.")
+        log_system_event("INFO", "DATA_COLLECTOR", f"MARKET_DATA_RECEIVED: BFB-dən {len(stocks)} səhm qiyməti yeniləndi.")
         return stocks
 
     except Exception as e:

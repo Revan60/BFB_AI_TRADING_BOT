@@ -118,6 +118,7 @@ CREATE TABLE IF NOT EXISTS market_data (
     volume REAL DEFAULT 0,
     bid REAL DEFAULT 0,
     ask REAL DEFAULT 0,
+    source TEXT DEFAULT 'UNKNOWN',
     recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -155,6 +156,16 @@ CREATE TABLE IF NOT EXISTS system_logs (
     source TEXT NOT NULL,                   -- Modulun adı
     message TEXT NOT NULL,
     timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 13. Risk Faizi Dəyişikliyi Auditi
+CREATE TABLE IF NOT EXISTS risk_percent_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    old_percent REAL NOT NULL,
+    new_percent REAL NOT NULL,
+    changed_by TEXT NOT NULL,
+    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    reason TEXT
 );
 
 -- İndekslər (Sürətli axtarış və təhlükəsizlik üçün)

@@ -81,6 +81,24 @@ def init_database():
     if "net_rr" not in tr_cols:
         cursor.execute("ALTER TABLE trades ADD COLUMN net_rr REAL DEFAULT 0")
 
+    # market_data miqrasiyası (source sütunu)
+    cursor.execute("PRAGMA table_info(market_data)")
+    md_cols = [c[1] for c in cursor.fetchall()]
+    if "source" not in md_cols:
+        cursor.execute("ALTER TABLE market_data ADD COLUMN source TEXT DEFAULT 'UNKNOWN'")
+
+    # risk_percent_audit cədvəli
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS risk_percent_audit (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        old_percent REAL NOT NULL,
+        new_percent REAL NOT NULL,
+        changed_by TEXT NOT NULL,
+        changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        reason TEXT
+    )
+    """)
+
     # İlkin sətirlər
     cursor.execute("""
     INSERT OR IGNORE INTO account_state (id, balance, free_cash, high_water_mark, trading_mode, risk_locked)
@@ -149,14 +167,17 @@ def run_crash_recovery():
             cursor.execute("UPDATE account_state SET high_water_mark = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1", (hwm,))
 
         drawdown_limit = hwm * (1.0 - MAX_DRAWDOWN)
-        if balance < drawdown_limit:
-            risk_locked = True
-            cursor.execute("UPDATE account_state SET risk_locked = 1, updated_at = CURRENT_TIMESTAMP WHERE id = 1")
-            dd_pct = ((hwm - balance) / hwm) * 100.0
-            cursor.execute("""
-            INSERT INTO risk_events (event_type, details, capital_at_event, high_water_mark, drawdown_percent)
-            VALUES ('CRASH_RECOVERY_LOCK', 'Restart zamanı 5% dinamik drawdown aşıldığı üçün kilid aktivləşdirildi.', ?, ?, ?)
-            """, (balance, hwm, dd_pct))
+        if balance <= drawdown_limit or risk_locked:
+            if not risk_locked:
+                risk_locked = True
+                cursor.execute("UPDATE account_state SET risk_locked = 1, updated_at = CURRENT_TIMESTAMP WHERE id = 1")
+                dd_pct = ((hwm - balance) / hwm) * 100.0 if hwm > 0 else 0.0
+                cursor.execute("""
+                INSERT INTO risk_events (event_type, details, capital_at_event, high_water_mark, drawdown_percent)
+                VALUES ('CRASH_RECOVERY_LOCK', 'Restart zamanı 5% dinamik drawdown aşıldığı üçün kilid aktivləşdirildi.', ?, ?, ?)
+                """, (balance, hwm, dd_pct))
+            else:
+                cursor.execute("UPDATE account_state SET risk_locked = 1, updated_at = CURRENT_TIMESTAMP WHERE id = 1")
 
         cursor.execute("SELECT symbol, quantity, average_price FROM portfolio")
         ports = cursor.fetchall()

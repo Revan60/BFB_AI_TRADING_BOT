@@ -1,3 +1,13 @@
+# BFB (Bakı Fond Birjası) üçün�� watchlist — yalnız real BFB səhmləri
+BFB_WATCHLIST = [
+    "ABB",
+    "PASHA",
+    "KAPITAL_BANK",
+    "AZERCELL",
+    "SOCAR",
+]
+
+# Xarici bazar səhmləri (BFB ilə qarışdırılmamalı)
 GLOBAL_WATCHLIST = [
     "AAPL",
     "MSFT",
@@ -5,15 +15,9 @@ GLOBAL_WATCHLIST = [
     "TSLA"
 ]
 
-AZ_WATCHLIST = [
-    "ABB",
-    "PASHA",
-    "KAPITAL_BANK"
-]
+AZ_WATCHLIST = list(BFB_WATCHLIST)
 
-ALL_WATCHLIST = (
-    GLOBAL_WATCHLIST +
-    AZ_WATCHLIST
-)
+# Əvvəlki uyğunluq üçün saxlanır (BFB_WATCHLIST istifadə edilməlidir)
+ALL_WATCHLIST = list(BFB_WATCHLIST)
 
-WATCHLIST = ALL_WATCHLIST
+WATCHLIST = BFB_WATCHLIST

@@ -13,7 +13,7 @@ from logs.logger import write_log
 
 def run_demo_cycle():
     """
-    Avtonom ticarət döngüsünün tək bir iterasiyasını icra edir (test və loop üçün).
+    Avtonom ticarət döngüsünün tək bir iterasiyasını icra eder (test və loop üçün).
     """
     fetch_bfb_news()
     market_results = scan_market(use_live_bfb=True)
@@ -32,8 +32,13 @@ def run_demo_cycle():
         price = data.get("price", 0)
         reason = data.get("reason", "")
 
+        # Əvvəlki qiymət bazadan götürülür (dummy previous_price=price qadağandır)
+        from data.real_market_data import get_latest_price
+        prev_price = get_latest_price(symbol)
+        if prev_price is None or prev_price == price:
+            prev_price = price  # İlk dəfə olduğunda eyni olabilir
+
         # Net R:R (Mərhələ 10): SL/TP-dən gross + round-trip komissiyalı net dəyər.
-        # Qərar məntiqi (ai_engine gross R/R) dəyişməyib; icra filtri auto_trade-dadır.
         try:
             from risk.stop_loss import calculate_stop_loss
             from risk.take_profit import calculate_take_profit
@@ -68,7 +73,7 @@ def run_demo_cycle():
                 decision=decision,
                 symbol=symbol,
                 current_price=price,
-                previous_price=price,
+                previous_price=prev_price,
                 reason=reason
             )
         except Exception as e:
